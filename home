@@ -1,0 +1,526 @@
+# GoodKnots.fashion — Premium React Website (fixed)
+
+**This document replaces the previous project template and fixes common syntax/parsing issues** that produced `SyntaxError: /: Unexpected token (1:0)` for some users. The root causes we addressed:
+
+- Ensured `package.json` is valid JSON (no comments, no trailing commas) and uses stable Tailwind version.
+- Avoided top-level `require('node-fetch')` in serverless functions (can break ESM environments). Functions now use a safe dynamic fallback to `globalThis.fetch` or `node-fetch` only when needed.
+- Added a tiny validation script (`scripts/validate.js`) you can run with `npm run validate` to catch the most common setup issues (invalid JSON, missing root container in `index.html`).
+- Improved README with explicit run commands and troubleshooting steps (including the "Unexpected token" explanation).
+
+> Designer: **Girija** • Launched: **2025**
+
+---
+
+## Project structure (files shown below)
+
+- package.json
+- vite.config.js
+- tailwind.config.cjs
+- postcss.config.cjs
+- index.html
+- src/main.jsx
+- src/App.jsx
+- src/components/Hero.jsx
+- src/components/Portfolio.jsx
+- src/components/ContactForm.jsx
+- src/components/Footer.jsx
+- src/styles/index.css
+- netlify/functions/contact.js
+- netlify/functions/instagram.js
+- scripts/validate.js
+- README.md
+- .env.example
+
+---
+
+### package.json
+
+```json
+{
+  "name": "goodknots-boutique",
+  "version": "1.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "vite",
+    "validate": "node scripts/validate.js"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "axios": "^1.4.0",
+    "lucide-react": "^0.265.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.0.0",
+    "autoprefixer": "^10.4.14",
+    "postcss": "^8.4.24",
+    "tailwindcss": "^3.4.2",
+    "vite": "^5.0.0"
+  }
+}
+```
+
+> **Why this change?** Some earlier templates used newer/unstable tailwind version numbers — using a released version avoids surprises. Also `validate` helps catch JSON parse errors quickly.
+
+---
+
+### vite.config.js
+
+```js
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+})
+```
+
+---
+
+### tailwind.config.cjs
+
+```js
+module.exports = {
+  content: ["./index.html", "./src/**/*.{js,jsx}"],
+  theme: {
+    extend: {},
+  },
+  plugins: [],
+}
+```
+
+---
+
+### postcss.config.cjs
+
+```js
+module.exports = {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {},
+  },
+}
+```
+
+---
+
+### index.html
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GoodKnots — Indian Designer Boutique</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- Vite dev server serves /src/main.jsx as an ES module. Use npm run dev to serve correctly. -->
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+```
+
+---
+
+### src/styles/index.css
+
+```css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root{
+  --brand-1: #5C2D91; /* deep purple */
+  --accent: #E5B07F; /* warm gold */
+}
+
+body { @apply bg-white text-slate-800 antialiased; }
+```
+
+---
+
+### src/main.jsx
+
+```jsx
+import React from 'react'
+import { createRoot } from 'react-dom/client'
+import App from './App'
+import './styles/index.css'
+
+createRoot(document.getElementById('root')).render(<App />)
+```
+
+---
+
+### src/App.jsx
+
+```jsx
+import React from 'react'
+import Hero from './components/Hero'
+import Portfolio from './components/Portfolio'
+import ContactForm from './components/ContactForm'
+import Footer from './components/Footer'
+
+export default function App(){
+  return (
+    <div className="min-h-screen flex flex-col">
+      <header className="px-6 py-5 border-b backdrop-blur bg-white/60">
+        <div className="max-w-6xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#6b2fa3] to-[#bf7c3b] flex items-center justify-center text-white font-bold">GK</div>
+            <div>
+              <h1 className="text-lg font-semibold">GoodKnots.fashion</h1>
+              <p className="text-xs text-slate-500">Designer: Girija • Est. 2025</p>
+            </div>
+          </div>
+          <nav className="space-x-6 text-sm">
+            <a href="#portfolio" className="hover:underline">Portfolio</a>
+            <a href="#contact" className="hover:underline">Contact</a>
+            <a href="#about" className="hover:underline">About</a>
+          </nav>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        <Hero />
+
+        <div id="portfolio" className="max-w-6xl mx-auto px-6 py-16">
+          <h2 className="text-3xl font-extrabold mb-6">Signature Collection — Handcrafted Indian Designs</h2>
+          <Portfolio />
+        </div>
+
+        <section id="about" className="bg-gradient-to-r from-white to-amber-50 py-12">
+          <div className="max-w-4xl mx-auto px-6">
+            <h3 className="text-2xl font-bold mb-3">About Girija & GoodKnots</h3>
+            <p className="text-slate-700">Girija blends traditional Indian textile techniques with modern silhouettes. GoodKnots launched in 2025 to celebrate craft, slow fashion, and couture-level tailoring. We create limited-edition pieces using hand-embroidery, organic silks, and upcycled trims.</p>
+          </div>
+        </section>
+
+        <div id="contact" className="max-w-6xl mx-auto px-6 py-16">
+          <h2 className="text-3xl font-extrabold mb-6">Contact / Book an Appointment</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div>
+              <h4 className="font-semibold mb-2">Showroom & Appointments</h4>
+              <p className="text-sm text-slate-600">Private fittings by appointment. Email or use the contact form and we'll respond within 48 hours.</p>
+
+              <div className="mt-6 space-y-3 text-sm">
+                <div><strong>Email:</strong> hello@goodknots.fashion</div>
+                <div><strong>Phone:</strong> +91 98765 43210</div>
+                <div><strong>Location:</strong> New Delhi (by appointment)</div>
+              </div>
+            </div>
+
+            <ContactForm />
+          </div>
+        </div>
+      </main>
+
+      <Footer />
+    </div>
+  )
+}
+```
+
+---
+
+### src/components/Hero.jsx
+
+```jsx
+import React from 'react'
+
+export default function Hero(){
+  return (
+    <section className="bg-[url('https://images.unsplash.com/photo-1503342452485-86f7f0b52fc8?q=80&w=1600&auto=format&fit=crop&s=')] bg-cover bg-center py-28">
+      <div className="max-w-6xl mx-auto px-6 text-white">
+        <div className="backdrop-blur bg-black/30 p-8 rounded-2xl max-w-3xl">
+          <h2 className="text-4xl font-extrabold">GoodKnots — Contemporary Indian Couture</h2>
+          <p className="mt-3 text-lg">Handcrafted sarees, lehengas, and modern Indo-western collections. Bespoke tailoring and limited-edition runs.</p>
+
+          <div className="mt-6 flex gap-4">
+            <a href="#portfolio" className="px-5 py-3 bg-white text-black rounded-xl font-semibold">View Portfolio</a>
+            <a href="#contact" className="px-5 py-3 border border-white rounded-xl">Book a Fitting</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+```
+
+---
+
+### src/components/Portfolio.jsx
+
+```jsx
+import React, {useEffect, useState} from 'react'
+import axios from 'axios'
+
+// This component fetches Instagram media via a proxy endpoint (see README)
+
+export default function Portfolio(){
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  useEffect(()=>{
+    async function load(){
+      try{
+        setLoading(true)
+        const res = await axios.get('/.netlify/functions/instagram')
+        setItems(res.data || [])
+      }catch(e){
+        setError('Could not load portfolio.')
+      }finally{ setLoading(false) }
+    }
+    load()
+  },[])
+
+  if(loading) return <div className="py-6">Loading portfolio…</div>
+  if(error) return <div className="text-red-600">{error}</div>
+
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {items.length===0 && <div className="text-sm text-slate-500 col-span-full">No posts yet — connect Instagram in settings.</div>}
+      {items.map(item=> (
+        <a key={item.id} href={item.permalink || '#'} target="_blank" rel="noreferrer" className="block rounded-xl overflow-hidden shadow hover:scale-105 transition-transform">
+          <img src={item.media_url} alt={(item.caption && item.caption.slice(0,80)) || 'GoodKnots portfolio'} className="w-full h-56 object-cover" />
+          <div className="p-3 bg-white">
+            <div className="text-sm line-clamp-2 text-slate-700">{item.caption && item.caption.slice(0,80)}</div>
+          </div>
+        </a>
+      ))}
+    </div>
+  )
+}
+```
+
+---
+
+### src/components/ContactForm.jsx
+
+```jsx
+import React, {useState} from 'react'
+import axios from 'axios'
+
+export default function ContactForm(){
+  const [form, setForm] = useState({name:'',email:'',phone:'',message:''})
+  const [status, setStatus] = useState(null)
+
+  const submit = async (e)=>{
+    e.preventDefault()
+    setStatus('loading')
+    try{
+      await axios.post('/.netlify/functions/contact', form)
+      setStatus('sent')
+      setForm({name:'',email:'',phone:'',message:''})
+    }catch(err){
+      setStatus('error')
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="bg-white p-6 rounded-xl shadow">
+      <div className="grid gap-3">
+        <input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Your name" className="p-3 border rounded" />
+        <input required value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="Email" type="email" className="p-3 border rounded" />
+        <input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="Phone (optional)" className="p-3 border rounded" />
+        <textarea required value={form.message} onChange={e=>setForm({...form,message:e.target.value})} placeholder="Tell us about your requirement" className="p-3 border rounded h-32" />
+
+        <div className="flex items-center gap-3">
+          <button type="submit" className="px-4 py-2 bg-[#5C2D91] text-white rounded">Send Message</button>
+          {status==='loading' && <span className="text-sm">Sending…</span>}
+          {status==='sent' && <span className="text-sm text-green-600">Message sent — we'll reply within 48 hours.</span>}
+          {status==='error' && <span className="text-sm text-red-600">Error sending. Try again.</span>}
+        </div>
+      </div>
+    </form>
+  )
+}
+```
+
+---
+
+### src/components/Footer.jsx
+
+```jsx
+import React from 'react'
+
+export default function Footer(){
+  return (
+    <footer className="border-t py-8">
+      <div className="max-w-6xl mx-auto px-6 text-sm text-slate-600 flex flex-col md:flex-row justify-between items-center">
+        <div>© {new Date().getFullYear()} GoodKnots.fashion — Designer Girija</div>
+        <div className="flex gap-4 mt-3 md:mt-0">
+          <a href="#">Instagram</a>
+          <a href="#">Privacy</a>
+          <a href="#">Terms</a>
+        </div>
+      </div>
+    </footer>
+  )
+}
+```
+
+---
+
+### netlify/functions/contact.js
+
+```js
+// Netlify/Serverless function (CommonJS). Uses dynamic import fallback for fetch.
+
+exports.handler = async function(event, context) {
+  if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Method Not Allowed' }
+
+  let data
+  try { data = JSON.parse(event.body) } catch (e) {
+    return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON' }) }
+  }
+
+  if(!data.name || !data.email || !data.message) {
+    return { statusCode: 400, body: JSON.stringify({error:'Missing fields'}) }
+  }
+
+  // Choose fetch implementation: prefer global fetch, otherwise dynamically import node-fetch.
+  const fetchImpl = (typeof fetch !== 'undefined')
+    ? fetch
+    : (await import('node-fetch')).default
+
+  // TODO: Replace with your email sending provider (SendGrid/Mailgun/Postmark)
+  console.log('Contact form submission', data)
+
+  return {
+    statusCode: 200,
+    body: JSON.stringify({ok:true})
+  }
+}
+```
+
+---
+
+### netlify/functions/instagram.js (proxy)
+
+```js
+// Proxy serverless function to fetch Instagram Business account media using Facebook Graph API.
+// Set INSTAGRAM_ACCOUNT_ID and IG_ACCESS_TOKEN in env (Netlify/Vercel dashboard or .env during local dev).
+
+exports.handler = async function(){
+  try{
+    const accountId = process.env.INSTAGRAM_ACCOUNT_ID
+    const token = process.env.IG_ACCESS_TOKEN
+    if(!accountId || !token) return { statusCode: 200, body: JSON.stringify([]) }
+
+    const fields = 'id,caption,media_url,permalink,media_type,timestamp'
+    const url = `https://graph.facebook.com/v17.0/${accountId}/media?fields=${fields}&access_token=${token}`
+
+    const fetchImpl = (typeof fetch !== 'undefined') ? fetch : (await import('node-fetch')).default
+    const res = await fetchImpl(url)
+    const json = await res.json()
+    const data = (json.data||[]).slice(0,12)
+
+    return { statusCode: 200, body: JSON.stringify(data) }
+  }catch(e){
+    console.error(e)
+    return { statusCode: 500, body: JSON.stringify([]) }
+  }
+}
+```
+
+---
+
+### scripts/validate.js
+
+```js
+// Basic validator to help catch setup/parsing issues quickly.
+const fs = require('fs')
+const path = require('path')
+
+try{
+  const pkgPath = path.join(__dirname, '..', 'package.json')
+  const pkgRaw = fs.readFileSync(pkgPath, 'utf8')
+  JSON.parse(pkgRaw)
+  console.log('✅ package.json parsed OK')
+} catch(e){
+  console.error('❌ package.json parse error:', e.message)
+  process.exit(1)
+}
+
+const indexPath = path.join(__dirname, '..', 'index.html')
+const indexRaw = fs.readFileSync(indexPath, 'utf8')
+if(!indexRaw.includes('<div id="root">')){
+  console.error('❌ index.html appears to be missing <div id="root">')
+  process.exit(1)
+}
+console.log('✅ index.html contains root container')
+
+console.log('\nAll quick checks passed. To run dev server:')
+console.log('  1) npm install')
+console.log('  2) npm run dev')
+```
+
+---
+
+### .env.example
+
+```
+# For Netlify functions
+INSTAGRAM_ACCOUNT_ID=1784140...
+IG_ACCESS_TOKEN=EAABsb...your_long_token
+# optional: SENDGRID_API_KEY=...
+```
+
+---
+
+### README.md (deployment & troubleshooting)
+
+```md
+# GoodKnots.fashion — Boutique Website (fixed)
+
+## Quick start
+1. `npm install`
+2. `npm run validate` — basic sanity checks (parses package.json and checks index.html)
+3. `npm run dev` — open http://localhost:5173 (Vite default)
+
+> **Important:** Do **not** run `node index.html` or `node src/main.jsx`. This project is built as an ES-module React app and must be served by the Vite dev server or built via `npm run build` and served from the `dist` folder. Running Node directly on HTML will cause errors like `Unexpected token < (1:0)`, because Node attempts to parse HTML as JavaScript.
+
+## Instagram integration
+- The `/.netlify/functions/instagram` serverless function proxies the Facebook Graph API and returns the 12 most recent media items.
+- Set `INSTAGRAM_ACCOUNT_ID` and `IG_ACCESS_TOKEN` in your deploy environment (Netlify/Vercel dashboard) or local `.env` when using `netlify dev`.
+
+## Contact form
+- The `netlify/functions/contact.js` receives POST requests from the contact form. Replace the `console.log` with your email provider's API call (SendGrid/Mailgun/Postmark) to forward submissions.
+
+## Deploying
+Recommended: Vercel or Netlify
+1. Create a GitHub repo and push the project.
+2. Connect the repo to Vercel/Netlify.
+3. Set build command: `npm run build`. Publish directory: `dist`.
+4. Add environment variables (INSTAGRAM_ACCOUNT_ID, IG_ACCESS_TOKEN, SENDGRID_API_KEY if used).
+
+## Troubleshooting — common "Unexpected token" errors
+- `SyntaxError: /: Unexpected token (1:0)` or `Unexpected token <` typically means HTML was parsed as JS. Ensure you:
+  - Ran `npm run dev` (served by Vite) rather than `node index.html`.
+  - Have `index.html` in the project root.
+  - Use the right script tag in `index.html`: `<script type="module" src="/src/main.jsx"></script>`.
+
+If you're still seeing errors, run `npm run validate` and paste the output here so I can help debug further.
+```
+
+---
+
+End of fixed project template. **Next steps I recommend:**
+
+1. Run `npm run validate` in the project root to confirm there are no JSON or index.html issues.
+2. Run `npm install` and `npm run dev`.
+3. If you still get `Unexpected token` errors, tell me the **exact command** you ran and paste the first 10 lines of the stack trace — I'll debug it immediately.
+
+If you'd like, I can now:
+- Customize the homepage copy and images for Girija and the GoodKnots brand.
+- Add a static fallback portfolio (local images) so the site works without an Instagram token.
+- Replace the Netlify functions with Vercel Serverless (if you prefer Vercel hosting).
+
+Which would you like me to do next?
